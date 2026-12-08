@@ -49,6 +49,7 @@ function apiEndpoint(path: string): string | null {
   if (path === 'mitigacion-2021-2027.json') return 'mitigacion'
   if (path === 'cortes.json') return 'cortes'
   if (path === 'riesgos.json') return 'riesgos'
+  if (path === 'gasto-fen.json') return 'gasto-fen'
   let m: RegExpMatchArray | null
   if ((m = path.match(/^por-distrito-(\d{4})\.json$/))) return `por-distrito/${m[1]}`
   if ((m = path.match(/^por-funcion-(\d{4})\.json$/))) return `por-funcion/${m[1]}`
