@@ -15,9 +15,9 @@ Una investigadora que trabaja con las bases del MEF observó, con razón, que el
 | 2023 | 4 105,5 | 2 944,9 | 71,7% | 73,9% | 95,0% | 17,9% | 78,5% | 48 |
 | 2024 | 525,8 | 343,2 | 65,3% | 85,2% | 96,0% | 43,0% | 96,7% | 8 |
 | 2025 | — | — | — | — | — | — | — | sin partida (el MEF publica el archivo vacío) |
-| 2026 | 2 865,0 | 852,5 | 29,8% | 64,9% | 82,0% | 49,0% | 100% | 25 (desde el 18-ago) |
+| 2026 | 2 826,5 | 864,8 | 30,6% | 64,5% | 81,8% | 49,7% | 100% | 26 (desde el 18-ago) |
 
-*Corte: archivo 2026 del 7-dic-2026.*
+*Corte: archivo 2026 del 10-dic-2026.*
 
 Consecuencias:
 - Las cifras del **PP 0068** siguen siendo válidas, pero hay que presentarlas como **gestión del riesgo de desastres** (lluvias, heladas, sismos, etc.), no como «presupuesto para El Niño». Tampoco se suman con la partida FEN, porque se solapan en parte.
