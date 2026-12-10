@@ -29,13 +29,18 @@
 | 2017 (Niño Costero) | US$ 3,000 M, ~1.5 millones de afectados |
 | 2023 (Yaku + El Niño) | Peor epidemia de dengue de la historia: 270 mil casos y 445 fallecidos |
 
-**El dato QHAWAY: ¿cuánto se gasta en prevenir?** (Programa Presupuestal 0068, Reducción de
-vulnerabilidad y atención de emergencias por desastres, MEF)
-- 2026: S/ 5,140 M asignados (PIM), de los cuales **solo 51.6% estaba ejecutado** al 23-nov, a cinco semanas del cierre del año y con la alerta en curso.
-- La Libertad, de exposición alta: **apenas 25%** ejecutado. Lambayeque 43%, Piura 44%, Áncash 41%, Tumbes 55%.
-- El presupuesto 2026 subió de S/ 3,048 M en junio a S/ 5,140 M en noviembre: se agrega en plena alerta, igual que en 2017 (S/ 4,361 M), cuando se gastó más **después** del desastre que antes.
+**El dato QHAWAY: ¿cuánto se gasta frente a El Niño?**
 
-*(MEF, Consulta Amigable, corte 23-nov-2026; departamento de destino del gasto — el gasto nacional sin asignar figura en Lima)*
+*Partida FEN: el dinero de emergencia que el MEF asigna por decreto solo en años con El Niño*
+- 2026: **S/ 2,865 M** asignados mediante 25 decretos, el primero del 18-ago. Al 7-dic **solo 29.8% está ejecutado**.
+- Es dinero de respuesta, no de prevención: el 65% es gasto corriente y el 82% son actividades de emergencia, no obras. El 100% lo ejecuta el gobierno nacional.
+- En 2023 se asignaron S/ 4,106 M (72% ejecutado) y en 2024, S/ 526 M. En 2021, 2022 y 2025 no hubo partida FEN.
+
+*Gestión del riesgo de desastres: PP 0068, programa permanente con presupuesto todos los años (no es gasto «El Niño»)*
+- 2026: S/ 5,140 M (PIM), con **51.6% ejecutado** al 23-nov.
+- Ejecución en las regiones expuestas: La Libertad **25%**, Lambayeque 43%, Piura 44%, Áncash 41% y Tumbes 55%.
+
+*(MEF: datos abiertos «Ejecución del Gasto de Emergencias - FEN», corte 7-dic-2026; Consulta Amigable, corte 23-nov-2026. No se suman: una parte de la partida FEN se ejecuta dentro del PP 0068. El departamento es el destino del gasto; el gasto nacional sin asignar figura en Lima.)*
 
 **Y para 2027:** el MEF anuncia **S/ 2,489 M para El Niño**, repartidos en varias entidades: ANIN 1,047 · INDECI 413 ·
 Vivienda 273 · Transportes 91. Además hay partidas excepcionales: **FONDES S/ 354 M** (art. 63), ANA S/ 18 M para
@@ -64,6 +69,7 @@ desglose de S/ 2,489 M viene de prensa (Infobae, La República). Verificar en la
 
 | Dato | Fuente | Estado |
 |---|---|---|
+| Partida FEN 2023–2026 (emergencia) | `public/data/gasto-fen.json` (MEF, «Ejecución del Gasto de Emergencias - FEN») | ✅ corte 7-dic-2026; 2025 sin partida |
 | PP 0068 2012–2026 (nacional) | `public/data/por-programa-historico.json` | ✅ corte 23-nov-2026 |
 | PP 0068 por departamento | `public/data/programa-territorio-clima.json` | ✅ corte 23-nov-2026 (la suma de departamentos cuadra con el nacional) |
 | Exposición por región | ENFEN (pronóstico) + `riesgos.json` | riesgos.json desactualizado (le faltan Ica, Áncash y Cajamarca) |

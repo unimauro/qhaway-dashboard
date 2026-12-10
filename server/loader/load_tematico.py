@@ -9,6 +9,9 @@ viven en public/data, para que la API los sirva con EXACTAMENTE la misma forma q
   mitigacion-2021-2027.json      → documento_json (texto íntegro) + mitigacion_serie (una fila por registro con año)
   riesgos.json                   → documento_json (texto íntegro) + riesgo_region (región × riesgo × nivel)
                                    + nino_estado (context.ninoActual, context.ninoEventos)
+  gasto-fen.json                 → documento_json (texto íntegro) + gasto_fen (año × nivel × pliego ×
+                                   dispositivo × programa × tipo × categoría × departamento META)
+                                   Partida de emergencia FEN: NO es el PP 0068 (ver build_fen.py).
   cortes.json                    → corte_dataset        (dataset, fecha_corte, fuente, anios, generado)
 
 Los documentos anidados (riesgos, mitigación) se sirven desde documento_json tal cual (tipo JSON,
@@ -59,6 +62,11 @@ CREATE TABLE IF NOT EXISTS riesgo_region (region_id TEXT NOT NULL, ubigeo TEXT, 
 -- Estado de El Niño: claves de context (ninoActual, ninoEventos) como JSON.
 CREATE TABLE IF NOT EXISTS nino_estado (clave TEXT PRIMARY KEY, valor JSON NOT NULL, fecha TEXT,
   cargado_en TIMESTAMPTZ NOT NULL DEFAULT now());
+-- Partida FEN (gasto de emergencia por El Niño, MEF datos abiertos). Distinta del PP 0068.
+CREATE TABLE IF NOT EXISTS gasto_fen (ano INT NOT NULL, nivel TEXT, pliego TEXT, dispositivo TEXT,
+  programa TEXT, programa_nombre TEXT, tipo TEXT, categoria TEXT, ubigeo_dep TEXT, departamento TEXT,
+  marco DOUBLE PRECISION, certificado DOUBLE PRECISION, devengado DOUBLE PRECISION, orden INT);
+CREATE INDEX IF NOT EXISTS ix_gfen_ano ON gasto_fen(ano);
 CREATE TABLE IF NOT EXISTS corte_dataset (dataset TEXT PRIMARY KEY, fecha_corte DATE, fuente TEXT,
   anios INT[], generado TEXT, orden INT);
 """
@@ -172,6 +180,36 @@ def cargar_riesgos(conn):
           f"{[k for k in ('ninoActual', 'ninoEventos') if k in ctx]}", flush=True)
 
 
+FEN_COLS = ["nivel", "pliego", "dispositivo", "programa", "programa_nombre", "tipo", "categoria",
+            "ubigeo_dep", "departamento", "marco", "certificado", "devengado"]
+
+
+def cargar_fen(conn):
+    txt, d = leer("gasto-fen.json")
+    if d is None:
+        return
+    filas, resumen = d.get("filas") or [], d.get("resumen") or []
+    if not resumen:
+        raise RuntimeError("gasto-fen.json sin 'resumen'")
+    # Validación: la suma de filas cuadra con el resumen de cada año (±1 sol).
+    for r in resumen:
+        if r.get("hay_partida"):
+            s = sum(f["marco"] for f in filas if f["year"] == r["year"])
+            if abs(s - r["marco"]) > 1:
+                raise RuntimeError(f"gasto-fen {r['year']}: filas suman {s:,.0f} y resumen dice {r['marco']:,.0f}")
+    ph = ",".join(["%s"] * (len(FEN_COLS) + 2))
+    with conn.transaction():
+        cur = conn.cursor()
+        guardar_doc(cur, "gasto-fen", txt)
+        cur.execute("DELETE FROM gasto_fen")
+        cur.executemany(f"INSERT INTO gasto_fen (ano,{','.join(FEN_COLS)},orden) VALUES ({ph})",
+                        [(f["year"],) + tuple(f[k] for k in FEN_COLS) + (i,) for i, f in enumerate(filas)])
+    con = [r["year"] for r in resumen if r.get("hay_partida")]
+    sin = [r["year"] for r in resumen if not r.get("hay_partida")]
+    print(f"  gasto_fen: {len(filas)} filas · años con partida {con} · sin partida {sin} · "
+          f"corte {d.get('fecha_corte')}", flush=True)
+
+
 def cargar_cortes(conn):
     _, d = leer("cortes.json")
     if d is None:
@@ -203,6 +241,8 @@ def main():
             cargar_mitigacion(conn)
         if sel("riesgos.json"):
             cargar_riesgos(conn)
+        if sel("gasto-fen.json"):
+            cargar_fen(conn)
         if sel("cortes.json"):
             cargar_cortes(conn)
     print("LISTO load_tematico", flush=True)

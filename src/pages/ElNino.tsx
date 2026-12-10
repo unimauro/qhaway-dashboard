@@ -7,6 +7,7 @@ import { Card, CardHeader, HelpTip, KPI, Pill, Select, Loading, ErrorBox, Sectio
 import MapaDistrital, { type MapValue } from '../components/MapaDistrital'
 import ElNinoEstado, { type NinoActual } from '../components/ElNinoEstado'
 import ElNinoPresupuesto from '../components/ElNinoPresupuesto'
+import ElNinoPartidaFEN, { type GastoFEN } from '../components/ElNinoPartidaFEN'
 import { fechaCorta, nombreDepto, normalizarMitigacion } from '../components/ElNinoTipos'
 import { num, pct, soles, solesCompact } from '../lib/format'
 
@@ -79,7 +80,7 @@ interface Fila {
 }
 
 async function cargar() {
-  const [riesgos, territorio, historico, indicadores, geo, cortes, mitRaw] = await Promise.all([
+  const [riesgos, territorio, historico, indicadores, geo, cortes, mitRaw, fen] = await Promise.all([
     loadJSON<RiesgosNino>('riesgos.json'),
     loadJSON<ProgTerritorio[]>('programa-territorio-clima.json'),
     loadJSON<ProgHistorico[]>('por-programa-historico.json'),
@@ -88,8 +89,10 @@ async function cargar() {
     loadJSON<Cortes>('cortes.json').catch(() => ({}) as Cortes),
     // Lo genera otro proceso del ETL; si aún no existe, la vista usa por-programa-historico.json.
     loadJSON<unknown>('mitigacion-2021-2027.json').catch(() => null),
+    // Partida de emergencia FEN (MEF): distinta del PP 0068.
+    loadJSON<GastoFEN>('gasto-fen.json').catch(() => null),
   ])
-  return { riesgos, territorio, historico, indicadores, geo, cortes, mit: normalizarMitigacion(mitRaw) }
+  return { riesgos, territorio, historico, indicadores, geo, cortes, mit: normalizarMitigacion(mitRaw), fen }
 }
 
 export default function ElNino() {
@@ -304,6 +307,9 @@ export default function ElNino() {
           </table>
         </div>
       </Card>
+
+      {/* Partida FEN (emergencia) — antes que el PP 0068 para no confundirlos */}
+      <ElNinoPartidaFEN fen={data.fen} />
 
       {/* Serie 2021–2027 y presupuesto 2027 */}
       <ElNinoPresupuesto

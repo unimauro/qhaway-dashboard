@@ -220,7 +220,7 @@ def root():
                       "/api/por-programa-historico?desde=&hasta=&code=",
                       "/api/programa-territorio-clima?desde=&hasta=&code=",
                       "/api/clima-tematico?desde=&hasta=", "/api/mitigacion?desde=&hasta=",
-                      "/api/riesgos", "/api/cortes"],
+                      "/api/riesgos", "/api/cortes", "/api/gasto-fen?detalle=0|1"],
         "dashboard": "https://unimauro.github.io/qhaway-dashboard/",
         "fuente": "MEF — Consulta del Gasto (datos abiertos), cargado en PostgreSQL propio (FIEECS-UNI).",
         "licencia": "CC BY 4.0",
@@ -450,6 +450,22 @@ def mitigacion(response: Response, desde: int | None = None, hasta: int | None =
         k: (recorta(v) if isinstance(v, list) else v) for k, v in doc.items()}
     response.headers["Cache-Control"] = CACHE_TEMATICO
     return doc
+
+
+@app.get("/api/gasto-fen", tags=["Presupuesto"],
+         summary="Partida FEN: gasto de emergencia por El Niño (= gasto-fen.json). NO es el PP 0068. "
+                 "Sin ?detalle=1 omite 'filas' (desglose año × pliego × dispositivo × departamento)")
+def gasto_fen(detalle: int = 0):
+    import json as _json
+    txt = _doc("gasto-fen")
+    if not txt:
+        raise HTTPException(404, "sin datos de la partida FEN (¿corrió load_tematico.py?)")
+    if detalle:
+        return Response(content=txt, media_type="application/json", headers={"Cache-Control": CACHE_TEMATICO})
+    doc = _json.loads(txt)
+    doc.pop("filas", None)
+    return Response(content=_json.dumps(doc, ensure_ascii=False), media_type="application/json",
+                    headers={"Cache-Control": CACHE_TEMATICO})
 
 
 @app.get("/api/riesgos", tags=["Territorio"],

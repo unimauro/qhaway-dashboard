@@ -174,13 +174,14 @@ export default function ElNinoPresupuesto({ mit, historico, eventos, corte, anio
     <>
       <Card>
         <CardHeader
-          title={`PP 0068 nacional, ${primero ?? ''}–${ultimo ?? ''}`}
-          subtitle="PIA, PIM y devengado · bandas rojas = años El Niño"
+          title={`PP 0068 · gestión del riesgo de desastres, ${primero ?? ''}–${ultimo ?? ''}`}
+          subtitle="Programa permanente (no es la partida FEN) · PIA, PIM y devengado · bandas rojas = años con El Niño"
           help={
             <HelpTip>
-              El PIA es lo que se aprueba al inicio del año; el PIM, lo que se termina asignando. En los
-              años El Niño el PIM sube por créditos de emergencia: el dinero llega después del desastre,
-              no antes. La barra punteada de 2027 es el PIA del proyecto de presupuesto (aún sin PIM ni
+              El PP 0068 tiene presupuesto todos los años: es la gestión del riesgo de desastres en general
+              (lluvias, heladas, sismos, huaicos), no un presupuesto «El Niño». El gasto propio de El Niño es
+              la partida FEN (cuadro anterior), que solo existe algunos años y en parte se ejecuta dentro de
+              este programa. El PIA es lo que se aprueba al inicio del año; el PIM, lo que se termina asignando. La barra punteada de 2027 es el PIA del proyecto de presupuesto (aún sin PIM ni
               ejecución).{corte ? ` El ${anioVigente} tiene corte al ${fechaCorta(corte)}.` : ''}
             </HelpTip>
           }
@@ -200,7 +201,7 @@ export default function ElNinoPresupuesto({ mit, historico, eventos, corte, anio
               const s = serie.find((r) => r.year === m.year)
               return s && !s.proyectado ? (
                 <span key={m.year} className="rounded-full border border-red-200 px-2 py-0.5 dark:border-red-900">
-                  {m.evento}: PIM {solesCompact(s.pim)}
+                  {m.evento}: PIM PP 0068 {solesCompact(s.pim)}
                   {s.pia ? ` = ${(s.pim / s.pia).toFixed(1)} × PIA` : ''}
                 </span>
               ) : null
@@ -256,7 +257,7 @@ export default function ElNinoPresupuesto({ mit, historico, eventos, corte, anio
               {pp27?.pia != null && pia26 != null && varPP != null && (
                 <div className={`rounded-xl px-4 py-3 text-sm ${varPP < 0 ? 'bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-200' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200'}`}>
                   <b>Hallazgo:</b> el PIA 2027 del PP 0068 es <b>{millones(pp27.pia)}</b>, {varPP < 0 ? 'una caída de' : 'un aumento de'}{' '}
-                  <b>{pct(Math.abs(varPP))}</b> frente al PIA 2026 ({millones(pia26)}){varPP < 0 ? ', en plena alerta por El Niño costero' : ''}.
+                  <b>{pct(Math.abs(varPP))}</b> frente al PIA 2026 ({millones(pia26)}){varPP < 0 ? ', en plena alerta por El Niño costero' : ''}. Es el programa permanente de gestión del riesgo; los recursos de emergencia FEN se asignan aparte, por decreto, durante el año.
                   {pp27.fuente_url && (
                     <a href={pp27.fuente_url} target="_blank" rel="noopener noreferrer" className="ml-1 font-semibold underline">Fuente ↗</a>
                   )}

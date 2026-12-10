@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
     && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir "psycopg[binary]==3.2.3"
 WORKDIR /loader
-COPY load.py load_parallel.py load_json.py load_tematico.py ./
+COPY load.py load_parallel.py load_json.py load_tematico.py build_fen.py ./
 COPY migraciones/ ./migraciones/
 COPY manual/ ./manual/
 # Descargas temporales (ZIP ~0.7 GB; CSV fallback ~10 GB): montar un volumen con espacio aquí.

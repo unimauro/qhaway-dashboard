@@ -4,6 +4,26 @@ QHAWAY, FIEECS-UNI. Elaborado el 24-nov-2026. La ejecución tiene corte al **23-
 
 Contexto: el El Niño costero está en curso desde marzo de 2026. Según el ENFEN (comunicado N° 20-2026, del 13-nov), sería de magnitud extraordinaria hasta febrero de 2027.
 
+## 0. Partida FEN y PP 0068: no son lo mismo (validación del 8-dic-2026)
+
+Una investigadora que trabaja con las bases del MEF observó, con razón, que el gasto «El Niño» es una **partida específica de emergencia**, distinta de la gestión del riesgo de desastres. El PP 0068 tiene presupuesto **todos los años**; la partida FEN solo existe **los años con evento**. Lo confirma el dataset oficial del MEF **«Ejecución del Gasto de Emergencias - FEN»** (datosabiertos.mef.gob.pe, `ejecucion-del-gasto-de-emergencias-fen`), procesado con `server/loader/build_fen.py` → `public/data/gasto-fen.json` → tabla `gasto_fen` y `/api/gasto-fen`.
+
+| Año | Asignado FEN (S/ M) | Devengado (S/ M) | Avance | Gasto corriente | Actividades | Dentro del PP 0068 | Gobierno nacional | Dispositivos |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2021 | — | — | — | — | — | — | — | sin partida |
+| 2022 | — | — | — | — | — | — | — | sin partida |
+| 2023 | 4 105,5 | 2 944,9 | 71,7% | 73,9% | 95,0% | 17,9% | 78,5% | 48 |
+| 2024 | 525,8 | 343,2 | 65,3% | 85,2% | 96,0% | 43,0% | 96,7% | 8 |
+| 2025 | — | — | — | — | — | — | — | sin partida (el MEF publica el archivo vacío) |
+| 2026 | 2 865,0 | 852,5 | 29,8% | 64,9% | 82,0% | 49,0% | 100% | 25 (desde el 18-ago) |
+
+*Corte: archivo 2026 del 7-dic-2026.*
+
+Consecuencias:
+- Las cifras del **PP 0068** siguen siendo válidas, pero hay que presentarlas como **gestión del riesgo de desastres** (lluvias, heladas, sismos, etc.), no como «presupuesto para El Niño». Tampoco se suman con la partida FEN, porque se solapan en parte.
+- La partida FEN es sobre todo **respuesta**: gasto corriente y actividades de emergencia, asignados después de iniciado el evento y ejecutados por el gobierno nacional.
+- Los **S/ 2 489 M «para El Niño» en 2027** son un anuncio del MEF, no una partida FEN: esa partida se crea durante el año, por decreto.
+
 ## 1. Presupuesto 2027: qué está verificado
 
 **Estado del trámite.** El Ejecutivo presentó el proyecto (PL 00002-2026-2031-CR, Oficio 242-2026-PR) el **28-ago-2026**. La Comisión Bicameral de Presupuesto aprobó el dictamen con texto sustitutorio el **5-nov-2026**, por 29 votos a favor, 1 en contra y 4 abstenciones. Según La República (21-nov-2026), el **Pleno lo aprobó** por 107 votos a favor, 46 en contra y 15 abstenciones, sin cambiar el monto total. Al 24-nov-2026 **no se halló la ley publicada en El Peruano** ni su número. Por eso, en el JSON, 2027 figura como `estado = "proyecto"`. El **PIA 2027 todavía no está en Consulta Amigable**, como es normal: se carga en enero.

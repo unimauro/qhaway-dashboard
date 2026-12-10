@@ -2,8 +2,9 @@
 # Actualización mensual de QHAWAY en el VPS (cron: 30 4 1 * * /opt/qhaway-api/refresh.sh).
 #   1. Construye la imagen qhaway-loader si no existe (antes fallaba con "pull access denied").
 #   2. Carga el año en curso y el anterior desde el ZIP anual del MEF (salta si no cambió).
-#   3. Recarga los JSON temáticos de /opt/qhaway-api/data (programas, clima, riesgos, cortes…).
-#   4. Reinicia la API para vaciar su caché en memoria.
+#   3. Descarga la partida FEN (gasto de emergencia El Niño, MEF) → data/gasto-fen.json.
+#   4. Recarga los JSON temáticos de /opt/qhaway-api/data (programas, clima, riesgos, cortes…).
+#   5. Reinicia la API para vaciar su caché en memoria.
 # Uso manual:  /opt/qhaway-api/refresh.sh                 # año actual + anterior
 #              /opt/qhaway-api/refresh.sh 2026 2025 2024  # años concretos
 #              LOADER_ARGS=--force /opt/qhaway-api/refresh.sh 2026
@@ -43,6 +44,12 @@ if [ "$estado" = OK ]; then
   docker run --rm --name qhaway-loader-run --network "$NET" \
     -e DATABASE_URL="$DBURL" -e QHAWAY_TMP=/work -v "$BASE/work:/work" \
     "$IMG" ${LOADER_ARGS:-} $YEARS || falla CARGA
+
+  echo "--- partida FEN (datos abiertos MEF)"
+  # Escribe a un temporal y solo reemplaza si terminó bien (si el MEF falla, queda el anterior).
+  docker run --rm -e FEN_OUT=/data/.gasto-fen.tmp.json -v "$BASE/data:/data" \
+    --entrypoint python "$IMG" build_fen.py \
+    && mv "$BASE/data/.gasto-fen.tmp.json" "$BASE/data/gasto-fen.json" || falla FEN
 
   if ls "$BASE"/data/*.json >/dev/null 2>&1; then
     echo "--- carga temática (JSON de $BASE/data)"
