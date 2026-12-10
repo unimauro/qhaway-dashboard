@@ -148,13 +148,34 @@ def discover(year):
         _PORTAL = _portal_map()
         if not _PORTAL:
             log("  AVISO: el portal del MEF no respondió; uso los nombres de archivo conocidos")
+    res = None
     if year in _PORTAL:
-        return dict(_PORTAL[year])
-    names = (f"{year}-Gasto-Mensual", f"{year}-Gasto") if year >= 2025 else (f"{year}-Gasto",)
-    for n in names:
-        if head(FS + n + ".zip")[0] or head(FS + n + ".csv")[0]:
-            return {"zip": FS + n + ".zip", "csv": FS + n + ".csv"}
-    return {"zip": FS + names[0] + ".zip", "csv": FS + names[0] + ".csv"}
+        res = dict(_PORTAL[year])
+    else:
+        names = (f"{year}-Gasto-Mensual", f"{year}-Gasto") if year >= 2025 else (f"{year}-Gasto",)
+        for n in names:
+            if head(FS + n + ".zip")[0] or head(FS + n + ".csv")[0]:
+                res = {"zip": FS + n + ".zip", "csv": FS + n + ".csv"}
+                break
+        res = res or {"zip": FS + names[0] + ".zip", "csv": FS + names[0] + ".csv"}
+    return _preferir_diario(year, res)
+
+
+def _preferir_diario(year, res):
+    """El MEF publica también {año}-Gasto-Diario.zip, con LAS MISMAS columnas que el mensual
+    (ANO_EJE, MES_EJE, … MONTO_PIA … MONTO_GIRADO), pero se actualiza a diario: en dic-2026 el
+    mensual seguía al 2-nov y el diario al día. Si el diario existe y es más reciente, se usa.
+    QHAWAY_DIARIO=0 lo desactiva."""
+    if year < 2025 or os.environ.get("QHAWAY_DIARIO", "1") == "0":
+        return res
+    dz = FS + f"{year}-Gasto-Diario.zip"
+    lm_d, size_d = head(dz)
+    lm_m, _ = head(res.get("zip") or res.get("csv"))
+    if lm_d and size_d and (not lm_m or lm_d > lm_m):
+        log(f"  [{year}] uso el archivo DIARIO (Last-Modified {lm_d:%Y-%m-%d}) en vez del mensual "
+            f"({lm_m:%Y-%m-%d})" if lm_m else f"  [{year}] uso el archivo DIARIO ({lm_d:%Y-%m-%d})")
+        return {"zip": dz, "csv": FS + f"{year}-Gasto-Diario.csv"}
+    return res
 
 
 # ------------------------------------------------------------------ descarga

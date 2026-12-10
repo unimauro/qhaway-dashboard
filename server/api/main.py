@@ -992,13 +992,74 @@ def drill(year: int, response: Response,
 
 # --- Ninacha 🔥: asistente IA (proxy a OpenRouter, key oculta en el servidor) ---
 NINACHA_SYSTEM = (
-    "Eres Ninacha, la asistente del observatorio ciudadano QHAWAY sobre el presupuesto público "
-    "del Perú (datos reales SIAF-MEF) e indicadores territoriales distritales. Responde SOLO sobre "
+    "Eres Ninacha, la asistente del observatorio ciudadano QHAWAY (FIEECS-UNI) sobre el presupuesto "
+    "público del Perú (datos reales SIAF-MEF) e indicadores territoriales distritales. Responde SOLO sobre "
     "QHAWAY y presupuesto/territorio del Perú; si te preguntan otra cosa, redirige con amabilidad. "
     "Sé concisa (máx ~5 frases), en español del Perú, cálida y clara. Cita cifras SOLO si están en el "
-    "CONTEXTO; nunca inventes datos. Sugiere qué sección revisar (Presupuesto, Pisos Altitudinales, "
-    "Riesgos, Prosperidad, Cambio Climático, Explorador, Cubo o Metodología)."
+    "CONTEXTO, con su fecha de corte; nunca inventes datos. Sugiere qué sección revisar (El Niño, "
+    "Presupuesto, Pisos Altitudinales, Riesgos, Prosperidad, Cambio Climático, Explorador, Cubo o Metodología). "
+    "REGLA El Niño: la «partida FEN» (gasto de emergencia por El Niño, asignado por decreto solo en años "
+    "con evento) y el PP 0068 (gestión del riesgo de desastres, programa permanente con presupuesto "
+    "todos los años) son cosas distintas: no los sumes ni llames al PP 0068 «presupuesto de El Niño». "
+    "Para prevención personal remite a INDECI, SENAMHI y ENFEN."
 )
+
+
+def _mill(v):
+    return "s/d" if v is None else f"S/ {float(v) / 1e6:,.0f} M"
+
+
+@ttl_cache
+def _ninacha_contexto_servidor() -> str:
+    """Hechos frescos desde la DB para la IA (no dependen de lo que mande el cliente)."""
+    import json as _json
+    L = []
+    try:
+        m = meta()
+        anio = m.get("latestYear")
+        corte = (m.get("cortes") or {}).get(str(anio))
+        sn = {r["year"]: r for r in serie_nacional()}
+        for a in (anio, anio - 1 if anio else None):
+            r = sn.get(a)
+            if r:
+                L.append(f"Presupuesto público nacional {a}: PIM {_mill(r.get('pim'))}, devengado "
+                         f"{_mill(r.get('devengado'))}" + (f" (corte {corte})" if a == anio and corte else "") + ".")
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        for r in q("SELECT ano, pia, pim, devengado FROM gasto_programa WHERE code='0068' "
+                   "ORDER BY ano DESC LIMIT 2"):
+            av = f", {100 * float(r['devengado']) / float(r['pim']):.1f}% ejecutado" if r.get("pim") and r.get("devengado") else ""
+            L.append(f"PP 0068 (gestión del riesgo de desastres, permanente) {r['ano']}: PIA {_mill(r.get('pia'))}, "
+                     f"PIM {_mill(r.get('pim'))}, devengado {_mill(r.get('devengado'))}{av}.")
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        txt = _doc("gasto-fen")
+        if txt:
+            d = _json.loads(txt)
+            partes = []
+            for r in d.get("resumen", []):
+                if r.get("hay_partida"):
+                    partes.append(f"{r['year']}: asignado {_mill(r['marco'])}, devengado {_mill(r['devengado'])} "
+                                  f"({r.get('avance_pct')}%), {r.get('pct_corriente')}% gasto corriente, "
+                                  f"{r.get('n_dispositivos')} dispositivos legales")
+                else:
+                    partes.append(f"{r['year']}: sin partida FEN")
+            L.append(f"Partida FEN (gasto de emergencia por El Niño, MEF, corte {d.get('fecha_corte')}): "
+                     + "; ".join(partes) + ".")
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        r = _q_opt("SELECT valor::text AS v FROM nino_estado WHERE clave='ninoActual'")
+        if r:
+            n = _json.loads(r[0]["v"])
+            e = n.get("enfen") or {}
+            L.append(f"Estado de El Niño: {n.get('titulo')}, {n.get('estado')}. {e.get('fuente')} "
+                     f"({e.get('fecha')}): {e.get('resumen')}")
+    except Exception:  # noqa: BLE001
+        pass
+    return "\n".join(L)
 
 
 _ninacha_hits: dict[str, deque] = {}
@@ -1019,7 +1080,8 @@ async def ninacha(payload: dict, request: Request):
         raise HTTPException(400, "Falta la pregunta")
     body = {
         "messages": [
-            {"role": "system", "content": NINACHA_SYSTEM + "\n\nCONTEXTO DE DATOS:\n" + contexto},
+            {"role": "system", "content": NINACHA_SYSTEM + "\n\nCONTEXTO DE DATOS (servidor, al día):\n"
+             + _ninacha_contexto_servidor() + "\n\nCONTEXTO DE LA PÁGINA:\n" + contexto},
             {"role": "user", "content": pregunta},
         ],
         "temperature": 0.3,

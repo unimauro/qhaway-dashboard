@@ -15,6 +15,7 @@ import type {
   IndicadorDistrito,
 } from '../lib/types'
 import { clasificarPiso } from '../lib/pisos'
+import type { GastoFEN } from './ElNinoPartidaFEN'
 import { soles, solesCompact, pct, ejecucion } from '../lib/format'
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -89,9 +90,11 @@ const LINKS = {
   riesgos: { to: '/riesgos', label: 'Ver Riesgos' },
   prosperidad: { to: '/prosperidad', label: 'Ver Desarrollo Humano' },
   metodologia: { to: '/metodologia', label: 'Ver Metodología' },
+  elnino: { to: '/el-nino', label: 'Ver El Niño 2026-27' },
 }
 
 const CHIPS = [
+  '¿Cuánto se gasta por El Niño?',
   '¿Cómo leo el mapa?',
   '¿Qué es PIM y devengado?',
   '¿Cuánto recibió mi región?',
@@ -107,6 +110,7 @@ interface Datos {
   // ubigeo6 -> { nombre, depto, deptoUbigeo2 }
   distritos: Map<string, { nombre: string; depto: string; dep2: string }>
   deptoNombres: Map<string, string> // dep2 -> nombre
+  fen: GastoFEN | null // partida de emergencia El Niño (MEF)
 }
 
 let mensajeIdSeq = 1
@@ -140,14 +144,16 @@ export default function AskBot() {
     if (!abierto || datos) return
     let vivo = true
     ;(async () => {
-      const [deptosR, funcR, sectR, indR, geoR] = await Promise.allSettled([
+      const [deptosR, funcR, sectR, indR, geoR, fenR] = await Promise.allSettled([
         getPorDepartamento(),
         getPorFuncion(2025),
         getPorSector(2025),
         loadJSON<IndicadorDistrito[]>('indicadores-distrito.json'),
         getGeoJSON(),
+        loadJSON<GastoFEN>('gasto-fen.json'),
       ])
       if (!vivo) return
+      const fen = fenR.status === 'fulfilled' ? fenR.value : null
 
       const deptos = deptosR.status === 'fulfilled' ? deptosR.value || [] : []
       const funciones = funcR.status === 'fulfilled' ? funcR.value || [] : []
@@ -173,7 +179,7 @@ export default function AskBot() {
         }
       }
 
-      setDatos({ deptos, funciones, sectores, indicadores, distritos, deptoNombres })
+      setDatos({ deptos, funciones, sectores, indicadores, distritos, deptoNombres, fen })
     })()
     return () => {
       vivo = false
@@ -227,6 +233,11 @@ export default function AskBot() {
   const responderGuiado = useCallback(
     (consulta: string): Omit<Mensaje, 'id' | 'rol'> & { confident?: boolean } => {
       const q = norm(consulta)
+
+      // 0) El Niño: partida FEN (emergencia) ≠ PP 0068 (gestión del riesgo permanente).
+      if (/(nino|fenomeno|\bfen\b|enfen|lluvias|huaico)/.test(q)) {
+        return { ...responderNino(datos?.fen ?? null), links: [LINKS.elnino, LINKS.riesgos] }
+      }
 
       // 1) Chips / preguntas frecuentes (match por palabras clave).
       if (q.includes('mapa') || q.includes('como leo') || q.includes('leer el mapa')) {
@@ -628,12 +639,34 @@ function buscarDistrito(q: string, d: Datos): Omit<Mensaje, 'id' | 'rol'> | null
   return null
 }
 
+// El Niño: cifras de la partida FEN + la distinción con el PP 0068.
+function responderNino(fen: GastoFEN | null): Omit<Mensaje, 'id' | 'rol'> {
+  const base =
+    'Ojo: el gasto «El Niño» es la partida FEN, un presupuesto de emergencia que el MEF asigna por decreto solo en los años con evento. ' +
+    'No es lo mismo que el PP 0068 (gestión del riesgo de desastres), que tiene presupuesto todos los años.'
+  const con = fen?.resumen.filter((r) => r.hay_partida) ?? []
+  const u = con[con.length - 1]
+  if (!u) return { texto: base, nota: 'modo guiado' }
+  const sin = (fen?.resumen ?? []).filter((r) => !r.hay_partida).map((r) => r.year).join(', ')
+  const corte = fen?.fecha_corte ? ` (corte ${fen.fecha_corte.split('-').reverse().join('/')})` : ''
+  return {
+    texto:
+      `Partida FEN ${u.year}${corte}: ${solesCompact(u.marco)} asignados por ${u.n_dispositivos} decretos; ` +
+      `ejecutado ${pct((u.avance_pct ?? 0) / 100)}. El ${Math.round(u.pct_corriente ?? 0)}% es gasto corriente (respuesta, no obras) ` +
+      `y el ${Math.round(u.pct_gn ?? 0)}% lo ejecuta el gobierno nacional.` +
+      (sin ? ` Años sin partida FEN: ${sin}.` : '') +
+      `\n\n${base} Para prepararte, sigue a INDECI, SENAMHI y ENFEN.`,
+    nota: 'modo guiado · MEF datos abiertos',
+  }
+}
+
 // Sugerencias de enlaces según palabras de la pregunta (para respuestas de IA).
 function linksSugeridos(texto: string): { to: string; label: string }[] {
   const q = norm(texto)
   const out: { to: string; label: string }[] = []
   if (/(presupuest|pim|pia|devengad|girad|ejecuci|gasto)/.test(q)) out.push(LINKS.presupuesto)
   if (/(piso|altitud|puna|quechua|yunga|chala|suni|janca|selva)/.test(q)) out.push(LINKS.pisos)
+  if (/(nino|niño|fen|enfen)/.test(q)) out.push(LINKS.elnino)
   if (/(riesg|sismo|huaico|inundaci|desastre|nino|niño)/.test(q)) out.push(LINKS.riesgos)
   if (/(prosperidad|idh|pobreza|ipt|desarrollo)/.test(q)) out.push(LINKS.prosperidad)
   if (out.length === 0) out.push(LINKS.metodologia)
@@ -701,7 +734,7 @@ async function preguntarNinacha(pregunta: string, d: Datos | null): Promise<stri
 
 async function preguntarGemini(pregunta: string, key: string, d: Datos | null): Promise<string> {
   const system =
-    'Eres el asistente del observatorio QHAWAY, un dashboard ciudadano del presupuesto público del Perú (datos SIAF-MEF 2025) y de indicadores territoriales distritales. ' +
+    'Eres el asistente del observatorio QHAWAY, un dashboard ciudadano del presupuesto público del Perú (datos SIAF-MEF, último año cerrado 2025 y 2026 en curso) y de indicadores territoriales distritales. ' +
     'Responde SOLO sobre este observatorio y datos de presupuesto/territorio del Perú; si te preguntan otra cosa, redirige amablemente. ' +
     'Sé conciso (máx. ~5 frases), en español (Perú), cita cifras cuando las tengas y sugiere qué sección revisar (Presupuesto, Pisos, Riesgos, Prosperidad o Metodología). ' +
     'No inventes cifras que no estén en el contexto.\n\nCONTEXTO DE DATOS:\n' +

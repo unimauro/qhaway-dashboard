@@ -101,6 +101,7 @@ desglose de S/ 2,489 M viene de prensa (Infobae, La República). Verificar en la
 
 ## 4. Fuentes
 
+- ENFEN, Comunicado Oficial N° 21-2026 (30-nov-2026), vigente: extraordinario hasta feb-2027, fuerte hasta mayo, se extendería hasta jul-2027; próximo comunicado el 14-dic: enfen.imarpe.gob.pe/download/comunicado-oficial-enfen-n-21-2026-2
 - ENFEN, Comunicado N° 20-2026 (13-nov-2026), citado por la prensa: diariocorreo.pe/peru/el-nino-costero-puede-durar-hasta-julio-de-2027-noticia/ · panamericana.pe/nacionales/477431
 - ENFEN, 30-oct (alerta vigente): gestion.pe/peru/el-nino-mantendra-intensidad-hasta-febrero-de-2027-que-regiones-tendran-mas-lluvias-noticia/
 - NOAA CPC, ENSO Diagnostic Discussion del 12-nov-2026 (El Niño Advisory; >79% de probabilidad de un evento fuerte a muy fuerte hasta EFM-2027): cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml
@@ -109,4 +110,4 @@ desglose de S/ 2,489 M viene de prensa (Infobae, La República). Verificar en la
 - CENEPRED, escenarios de riesgo: gob.pe/institucion/cenepred/noticias/1443077
 - Presupuesto: MEF, Consulta Amigable / Datos Abiertos (vía QHAWAY)
 
-**Pendiente de verificar en la fuente oficial:** texto exacto del comunicado ENFEN N° 20 (o si ya salió el N° 21), teléfonos 115/116 y pérdidas económicas de 2023.
+**Pendiente de verificar en la fuente oficial:** comunicado ENFEN del 14-dic (si cambia el pronóstico), teléfonos 115/116 y pérdidas económicas de 2023.
